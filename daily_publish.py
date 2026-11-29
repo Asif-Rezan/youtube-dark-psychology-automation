@@ -60,7 +60,7 @@ def cleanup(store, run, state):
     facebook_pending = os.getenv('FACEBOOK_PUBLISH_ENABLED') == 'true'
     if facebook_pending:
         try:
-            facebook_pending = store.load(f'runs/{run}/facebook.json', {}).get('phase') != 'scheduled'
+            facebook_pending = store.load(f'runs/{run}/facebook.json', {}).get('phase') not in ('scheduled','published')
         except Exception:
             # Facebook state must never turn a successful YouTube run into a failure.
             print('::warning::Facebook checkpoint unavailable; retaining final MP4 for Facebook-only retry.')

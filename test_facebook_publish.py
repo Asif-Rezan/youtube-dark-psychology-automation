@@ -8,6 +8,30 @@ from facebook_publish import Facebook, FacebookError, PAGE_ID, publish, finish_f
 
 
 class FacebookPublishingTests(unittest.TestCase):
+    def test_immediate_finish_and_readback_require_actual_publication(self):
+        metadata={'title':'T','description':'D'}
+        for kind in ('video','short'):
+            body=finish_fields(kind,'id','session',metadata,None)
+            self.assertNotIn('scheduled_publish_time',body)
+            self.assertNotIn('unpublished_content_type',body)
+            self.assertEqual(body.get('published',body.get('video_state')),'true' if kind=='video' else 'PUBLISHED')
+        state={'video_id':'123','publish_at':None}
+        remote={'id':'123','from':{'id':PAGE_ID},'status':{'video_status':'ready'},'published':False}
+        self.assertFalse(verify_remote(remote,state))
+        remote['published']=True
+        self.assertTrue(verify_remote(remote,state))
+    def test_immediate_retry_never_duplicates_publication(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'video.mp4';path.write_bytes(b'video-bytes')
+            api=Mock();api.status.return_value={'id':'123','from':{'id':PAGE_ID},'published':True,'status':{'video_status':'ready','uploading_phase':{'status':'complete'}}}
+            api.request.side_effect=[{'video_id':'123','upload_url':'https://rupload.facebook.com/video-upload/v26.0/123'}, {'success':True}]
+            state={}
+            publish(api,path,'short',{'title':'T','description':'D'},None,state,Mock(),sleep=lambda _:None)
+            self.assertEqual(state['phase'],'published')
+            api.request.reset_mock()
+            publish(api,path,'short',{'title':'T','description':'D'},None,state,Mock(),sleep=lambda _:None)
+            api.request.assert_not_called()
+
     def test_schedule_bounds_and_disclosure(self):
         now = dt.datetime(2026,10,30,tzinfo=dt.timezone.utc)
         for seconds in (0,600,29*86400,30*86400):

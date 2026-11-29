@@ -31,13 +31,13 @@ def schedule_timestamp(value, now=None):
 
 def finish_fields(kind, video_id, session_id, metadata, timestamp):
     fields = dict(upload_phase='finish', title=metadata['title'], description=metadata['description'])
-    # Reel API supports an explicit AI disclosure. Also disclose in Page video text.
     if kind == 'short':
-        fields.update(video_id=video_id, video_state='SCHEDULED',
-                      scheduled_publish_time=timestamp, is_ai_generated='true')
+        fields.update(video_id=video_id, video_state='PUBLISHED' if timestamp is None else 'SCHEDULED', is_ai_generated='true')
     else:
-        fields.update(upload_session_id=session_id, published='false',
-                      scheduled_publish_time=timestamp, unpublished_content_type='SCHEDULED')
+        fields.update(upload_session_id=session_id, published='true' if timestamp is None else 'false')
+    if timestamp is not None:
+        fields['scheduled_publish_time']=timestamp
+        if kind != 'short':fields['unpublished_content_type']='SCHEDULED'
     return fields
 
 
@@ -82,6 +82,9 @@ def verify_remote(remote, state):
     if any(status.get(key, {}).get('status') == 'error' for key in ('uploading_phase','processing_phase','publishing_phase')) or status.get('video_status') in ('error', 'failed'):
         raise FacebookError('Facebook video processing failed; saved video retained')
     actual = remote.get('scheduled_publish_time')
+    if state.get('publish_at') is None:
+        if actual:raise FacebookError('Immediate Facebook video unexpectedly scheduled')
+        return remote.get('published') is True and status.get('video_status') == 'ready'
     if actual is not None:
         try:
             stamp = int(actual)
@@ -172,9 +175,9 @@ def publish(api, path, kind, metadata, publish_at, state, save, *, attempts=60, 
         save()
     for attempt in range(attempts):
         if verify_remote(api.status(state['video_id']),state):
-            state['phase'] = 'scheduled'
+            state['phase'] = 'published' if publish_at is None else 'scheduled'
             save()
-            print(json.dumps({'phase':'Facebook scheduled','video_id':state['video_id'],'page_id':PAGE_ID,
+            print(json.dumps({'phase':'Facebook '+state['phase'],'video_id':state['video_id'],'page_id':PAGE_ID,
                               'publish_at':state['publish_at']}),flush=True)
             return
         if attempt+1 < attempts:
@@ -192,20 +195,20 @@ def run(run_id, source=None, adopt_video_id=None):
     if not publication.get('confirmed') or youtube.get('phase') != 'verified_private':
         raise FacebookError('Confirmed YouTube publication is required before Facebook upload')
     target = publication.get('publish_at')
-    if publication.get('mode') != 'scheduled' or not target:
-        raise FacebookError('A saved YouTube schedule is required')
+    if publication.get('mode') not in ('public','scheduled') or (publication.get('mode')=='scheduled' and not target):
+        raise FacebookError('Confirmed public or scheduled YouTube publication required')
     key = f'runs/{run_id}/facebook.json'
     state = store.load(key, {})
     expiry = int(os.getenv('FACEBOOK_DATA_ACCESS_EXPIRES_AT', '0'))
     if expiry and expiry - time.time() < 14*86400:
         print('::warning::Facebook data access expires within 14 days; renew Page authorization in Meta.')
     api = Facebook(os.getenv('FACEBOOK_PAGE_ACCESS_TOKEN'))
-    if state.get('phase') == 'scheduled':
+    if state.get('phase') in ('scheduled','published'):
         api.verify_page()
         if not verify_remote(api.status(state['video_id']), state):
             raise FacebookError('Previously scheduled video needs reconciliation')
         return
-    stamp = schedule_timestamp(target) if not state.get('video_id') else int(state['publish_at'])
+    stamp = (schedule_timestamp(target) if target else None) if not state.get('video_id') else state['publish_at']
     story = youtube['story']
     metadata = {'title': story['title'], 'description': youtube.get('upload_description', story['description'])
                 + '\n\nVisual scenes and narration were created with AI assistance.'}
@@ -220,7 +223,7 @@ def run(run_id, source=None, adopt_video_id=None):
         if (remote.get('title') != metadata['title'] or remote.get('description') != metadata['description']
                 or not verify_remote(remote, candidate)):
             raise FacebookError('Existing Facebook metadata or publication does not match this run')
-        state.update(candidate, phase='scheduled', adopted=True)
+        state.update(candidate, phase='published' if stamp is None else 'scheduled', adopted=True)
         store.save(key, state)
         print(json.dumps({'phase': 'Facebook scheduled', 'video_id': adopt_video_id,
                           'page_id': PAGE_ID, 'publish_at': stamp, 'reconciled': True}))

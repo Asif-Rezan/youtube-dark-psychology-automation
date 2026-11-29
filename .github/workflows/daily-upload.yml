@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       publication_mode:
-        description: Schedule verified publication on YouTube and Facebook, or keep a private review
+        description: Publish verified uploads immediately on YouTube and Facebook, or keep a private review
         type: choice
-        options: [private, scheduled]
-        default: scheduled
+        options: [public, private, scheduled]
+        default: public
       cleanup_run:
         description: 'Optional completed daily run ID: retry verification, scheduling and cleanup only'
         type: string
@@ -34,8 +34,8 @@ env:
   HF_HUB_DISABLE_XET: '1'
   OMP_NUM_THREADS: '4'
   MKL_NUM_THREADS: '4'
-  FACEBOOK_PUBLISH_ENABLED: ${{ github.event_name != 'workflow_dispatch' && 'true' || ((inputs.publication_mode || 'scheduled') == 'scheduled' && 'true' || 'false') }}
-  YOUTUBE_PUBLICATION_MODE: ${{ github.event_name == 'workflow_dispatch' && (inputs.publication_mode || 'scheduled') || 'scheduled' }}
+  FACEBOOK_PUBLISH_ENABLED: ${{ github.event_name != 'workflow_dispatch' && 'true' || ((inputs.publication_mode || 'public') != 'private' && 'true' || 'false') }}
+  YOUTUBE_PUBLICATION_MODE: ${{ github.event_name == 'workflow_dispatch' && (inputs.publication_mode || 'public') || 'public' }}
   DAILY_ENABLED: 'true'
   GENERATE_FRESH_STORY: 'true'
   TEXT_BACKEND: qwen-local
@@ -201,7 +201,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - name: Verify HD, schedule publication at 6 AM New York, then clean this run only
+      - name: Verify HD, publish immediately, then clean this run only
         env:
           DRIVE_TOKEN_JSON: ${{ secrets.DRIVE_TOKEN_JSON }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}

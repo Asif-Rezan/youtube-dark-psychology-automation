@@ -1,3 +1,12 @@
+## Immediate publication
+
+New daily and manual production uploads now become public immediately after HD,
+metadata and thumbnail verification. YouTube uses `publication_mode=public` by
+default and sends no `publishAt`; Facebook publishes immediately too. Private
+review remains available. The legacy scheduled option is retained only for
+explicit use and recovery of saved scheduled checkpoints. This change does not
+retroactively alter already-scheduled platform uploads.
+
 # Stronger red thumbnail artwork — 2026-11-25
 
 New thumbnail prompts favor a close, expressive focal subject, one oversized
@@ -39,7 +48,7 @@ already executing an older commit are not changed by this update.
 
 # YouTube and Facebook publication enabled — 2026-11-22
 
-New manual production runs default to `publication_mode=scheduled`, enabling
+New manual production runs default to `publication_mode=public`, enabling
 both YouTube publication and the independent Facebook Page workflow after a
 verified HD upload. Both use the original release policy: the first 06:00
 America/New_York slot at least 72 hours after verification. Explicit `private`
@@ -109,11 +118,9 @@ no new OAuth setup is needed for an already connected repository.
   2 MB, with a 320×180 mobile preview. This is designed for readability and
   curiosity; actual CTR must be measured after publication.
 
-Run **Daily dark psychology documentary** manually (scheduled YouTube/Facebook publication by default).
+Run **Daily dark psychology documentary** manually (immediate YouTube/Facebook publication by default).
 The daily slot remains **03:00 Asia/Dhaka** and respects the existing
-`AUTOMATION_ENABLED=true` repository variable. Automatic episodes retain the
-original verified-private-then-scheduled publication policy (06:00 New York,
-at least 72 hours later). Restoring code does not itself generate a video,
+`AUTOMATION_ENABLED=true` repository variable. Automatic episodes publish immediately after private upload verification. Restoring code does not itself generate a video,
 republish old uploads, or run historical cleanup requests. Diagnostic/recovery
 workflows are manual; only component checks run on code pushes.
 
@@ -130,7 +137,7 @@ its setup and workflow timing notes are historical where superseded above.
 
 # Grow with Rezan: psychology and power documentary automation
 
-This repository makes one original English psychology and power documentary video per day for the **Grow with Rezan** channel (`UCYjz7d66SsshimfpxZahlhQ`). Videos are uploaded privately for verification, then scheduled for 06:00 New York time at least 72 hours later. The 20 CPU image workers, seven-second visual timeline, Kokoro narration, captions, music, thumbnail, private upload verification and recovery checkpoints remain in place.
+This repository makes one original English psychology and power documentary video per day for the **Grow with Rezan** channel (`UCYjz7d66SsshimfpxZahlhQ`). Videos are uploaded privately for verification, then published immediately after verification. The 20 CPU image workers, seven-second visual timeline, Kokoro narration, captions, music, thumbnail, private upload verification and recovery checkpoints remain in place.
 
 Topics rotate through Machiavelli, The 48 Laws of Power, dark power plays, dark psychology, The Art of Seduction, human nature, strategic conflict and self-mastery. The curated [topic and source list](history_topics.json) supplies episode boundaries. Scripts provide original, attributed commentary, distinguish book interpretations from scientific evidence, and label illustrative scenarios. The existing scheduler, twenty chapters, duration controls, voice, music, images, captions, thumbnails, upload verification and recovery remain in place. Internal `historical-documentary` compatibility identifiers and the topic filename are retained so existing checkpoints and validation continue to work. Already-started runs retain their saved stories; newly planned videos use the new topics.
 
@@ -281,7 +288,7 @@ Install `requirements.txt` and `requirements-story.txt`, then run
 storyboard schema and complete twenty-chapter script. Generation logs expose counts
 and timing, not unpublished text. Model weights are cached between runner jobs.
 
-Daily uploads are verified in HD, then scheduled for the first 06:00 America/New_York at least 72 hours after scheduling. DST is handled automatically. YouTube shows scheduled videos as private until release. The publish intent is checkpointed before the API call and read back before media cleanup. Set `YOUTUBE_PUBLICATION_MODE` to `public` for immediate publication or `private` for private-only verification. Test workflows remain private. Retry with `cleanup_run` to schedule a completed daily upload without regeneration or re-upload.
+Daily uploads are verified in HD, then published immediately by default. Legacy explicitly scheduled runs use the first 06:00 America/New_York at least 72 hours after scheduling. DST is handled automatically. YouTube shows scheduled videos as private until release. The publish intent is checkpointed before the API call and read back before media cleanup. Set `YOUTUBE_PUBLICATION_MODE` to `public` for immediate publication or `private` for private-only verification. Test workflows remain private. Retry with `cleanup_run` to schedule a completed daily upload without regeneration or re-upload.
 
 Facebook Page uploads run independently after YouTube succeeds. See [Facebook setup and recovery](docs/facebook-publishing.md). A Facebook failure leaves YouTube successful and preserves the final MP4 for Facebook-only retry.
 

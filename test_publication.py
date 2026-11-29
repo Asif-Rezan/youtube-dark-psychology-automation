@@ -43,4 +43,6 @@ class PublicationTests(unittest.TestCase):
         client.videos().list().execute.return_value = {'items': [{'status': {'privacyStatus': 'public'}}]}
         state = {'video_id': 'v'}
         publish_verified(client, store, 'key', state, {'status': {'privacyStatus': 'private'}}, 'public')
-        self.assertEqual(client.videos().update.call_args.kwargs['body']['status']['privacyStatus'], 'public')
+        body=client.videos().update.call_args.kwargs['body']['status']
+        self.assertEqual(body['privacyStatus'],'public');self.assertNotIn('publishAt',body)
+        self.assertTrue(state['publication']['confirmed'])
