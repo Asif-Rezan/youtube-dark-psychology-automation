@@ -1,7 +1,7 @@
 name: Daily dark psychology documentary
 on:
   schedule:
-    - cron: '0 21 * * *' # 03:00 Asia/Dhaka (following day)
+    - cron: '0 15 * * *' # 21:00 Asia/Dhaka (UTC+6)
   workflow_dispatch:
     inputs:
       publication_mode:

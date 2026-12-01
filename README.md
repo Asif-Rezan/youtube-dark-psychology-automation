@@ -119,7 +119,7 @@ no new OAuth setup is needed for an already connected repository.
   curiosity; actual CTR must be measured after publication.
 
 Run **Daily dark psychology documentary** manually (immediate YouTube/Facebook publication by default).
-The daily slot remains **03:00 Asia/Dhaka** and respects the existing
+The daily generation slot is **21:00 Asia/Dhaka (9:00 PM)** and respects the existing
 `AUTOMATION_ENABLED=true` repository variable. Automatic episodes publish immediately after private upload verification. Restoring code does not itself generate a video,
 republish old uploads, or run historical cleanup requests. Diagnostic/recovery
 workflows are manual; only component checks run on code pushes.
