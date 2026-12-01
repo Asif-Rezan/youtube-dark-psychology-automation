@@ -1,6 +1,6 @@
 """Complete episode-specific artwork with a heavy top-only headline."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 from itertools import combinations
 
 
@@ -50,10 +50,22 @@ def complete_thumbnail_prompt(visual, text, identity):
     # Keep the episode-specific relationship instead of discarding later sentences.
     visual = visual.split('. Dark red and black graphic illustration')[0].strip(' ,. ')
     visual = ' '.join(visual.split()[:45])
-    return (f'{visual}. Tight face-and-hand composition, visible eyes and expression, '
-            'large expressive subject and one oversized clue. Deep crimson and black backdrop, '
-            'bright ivory highlights, bold outlines. Upper quarter stays uncluttered. '
-            'Complete finished scene, no writing, logos or mascot.')
+    return (f'{visual}. Entire head, face, hands and clue below the upper quarter. '
+            'Upper quarter stays uncluttered, same continuous background. '
+            'Close-up, visible eyes and expression, large expressive subject, one oversized clue. '
+            'Deep crimson and black, bright ivory highlights. Complete finished scene, no writing or logos.')
+
+
+def headline_safe_artwork(source):
+    """Keep the full subject below the headline over a matching feathered backdrop."""
+    canvas = ImageOps.fit(source.convert('RGB'), (1920,1080), method=Image.Resampling.LANCZOS)
+    background = canvas.filter(ImageFilter.GaussianBlur(85)).point(lambda value: round(value*.55))
+    subject = ImageOps.contain(source.convert('RGB'), (1920,800), method=Image.Resampling.LANCZOS)
+    mask = Image.new('L', subject.size)
+    ImageDraw.Draw(mask).rectangle((18,18,subject.width-19,subject.height-19),fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(12))
+    background.paste(subject, ((1920-subject.width)//2,280), mask)
+    return background
 
 
 
@@ -63,13 +75,15 @@ def render_thumbnail(source, text, target, category='Dark Psychology', *, text_s
     if text_side not in ('left', 'right'):
         raise ValueError('Invalid thumbnail text side')
     with Image.open(source) as original:
-        image = ImageOps.fit(original.convert('RGB'), (1920,1080), method=Image.Resampling.LANCZOS)
+        image = headline_safe_artwork(original)
     # Keep the generated episode clue visible while unifying the channel palette.
     red = Image.new('RGB', image.size, '#7A060B')
     image = Image.blend(image, red, .12).convert('RGBA')
     shade = Image.new('RGBA', image.size)
     sd = ImageDraw.Draw(shade)
-    sd.rectangle((0,0,1919,245), fill=(0,0,0,170))
+    for y in range(310):
+        alpha = round(135 * (1-y/310)**2)
+        sd.line((0,y,1919,y),fill=(0,0,0,alpha))
     image = Image.alpha_composite(image, shade)
     draw = ImageDraw.Draw(image)
     # Full-width headline like the supplied reference, with a strong phone-readable floor.
@@ -128,8 +142,8 @@ def generate_thumbnail(story, root, identity):
     with Image.open(target) as mobile:
         mobile.resize((320,180),Image.Resampling.LANCZOS).save(root/'thumbnail-mobile.jpg')
     (root/'thumbnail-design.json').write_text(json.dumps(dict(
-        version='red-character-focus-v9',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
+        version='red-character-headroom-v10',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
         text_side=text_side,text_mode='composited-exact',
-        generation_size=[1344,768],export_size=[1920,1080],crop='center to 16:9 (1344x756)',
+        generation_size=[1344,768],export_size=[1920,1080],crop='full scene contained below headline with matching blurred background',
         visual_review='Inspect subject, factual fit and mobile preview; CTR requires analytics'),indent=2))
     return target

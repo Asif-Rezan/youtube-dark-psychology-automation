@@ -53,6 +53,19 @@ class ThumbnailTests(unittest.TestCase):
             self.assertTrue(prompt.startswith(visual))
             self.assertIn('visible eyes and expression', prompt)
 
+    def test_full_subject_is_below_headline_with_colour_matched_background(self):
+        from thumbnail_design import headline_safe_artwork
+        from PIL import ImageDraw
+        original=Image.new('RGB',(1344,768),'#740b12')
+        ImageDraw.Draw(original).ellipse((520,0,820,330),fill='#fff1c9')
+        output=headline_safe_artwork(original)
+        # The bright face starts at the top of the source but survives below the headline.
+        face=output.crop((0,280,1920,1080))
+        self.assertGreater(max(face.getchannel('G').getextrema()),200)
+        upper=output.crop((0,0,1920,245))
+        self.assertLess(upper.getchannel('G').getextrema()[1],200)
+        self.assertEqual(output.size,(1920,1080))
+
     def test_export_has_exact_type_mobile_preview_and_episode_seed(self):
         story = dict(title='Dark Psychology: Spot Manipulation',thumbnail_prompt='An anxious adult notices strings pulling one wrist',
                      thumbnail_text='WHO CONTROLS YOU?')
@@ -79,7 +92,7 @@ class ThumbnailTests(unittest.TestCase):
             self.assertNotIn('character_pose', manifest)
             self.assertNotIn('character_sha256', manifest)
             self.assertEqual(manifest['artwork_mode'], 'single-generated-scene')
-            self.assertEqual(manifest['version'], 'red-character-focus-v9')
+            self.assertEqual(manifest['version'], 'red-character-headroom-v10')
             self.assertEqual(manifest['generation_size'], [1344,768])
             self.assertEqual(manifest['export_size'], [1920,1080])
             generate_thumbnail(story, root, 'episode-b')
