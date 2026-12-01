@@ -43,12 +43,23 @@ class ThumbnailTests(unittest.TestCase):
             prompts.append(prompt)
         self.assertEqual(len(set(prompts)), len(topics))
 
+    def test_each_current_topic_starts_with_a_visible_face_and_preserves_its_clue(self):
+        topics = json.loads(Path('history_topics.json').read_text())
+        for topic in topics:
+            visual = topic['thumbnail_visual_story']
+            self.assertIn('face', visual.split(',')[0])
+            self.assertIn(topic['thumbnail_anchor'], visual)
+            prompt = complete_thumbnail_prompt(visual, 'WHO CONTROLS YOU?', topic['id'])
+            self.assertTrue(prompt.startswith(visual))
+            self.assertIn('visible eyes and expression', prompt)
+
     def test_export_has_exact_type_mobile_preview_and_episode_seed(self):
         story = dict(title='Dark Psychology: Spot Manipulation',thumbnail_prompt='An anxious adult notices strings pulling one wrist',
                      thumbnail_text='WHO CONTROLS YOU?')
         def generate(prompt, path, **kwargs):
             self.assertFalse(kwargs.get('allow_text', False))
             self.assertEqual(kwargs['style'], 'dark-graphic')
+            self.assertTrue(kwargs['preserve_subject'])
             self.assertEqual((kwargs['width'],kwargs['height']), (1344,768))
             Image.new('RGB', (1344,768), (100,120,140)).save(path)
         with tempfile.TemporaryDirectory() as temp, patch('image_cpu.generate', side_effect=generate) as model:
@@ -68,11 +79,30 @@ class ThumbnailTests(unittest.TestCase):
             self.assertNotIn('character_pose', manifest)
             self.assertNotIn('character_sha256', manifest)
             self.assertEqual(manifest['artwork_mode'], 'single-generated-scene')
-            self.assertEqual(manifest['version'], 'red-mobile-focus-v8')
+            self.assertEqual(manifest['version'], 'red-character-focus-v9')
             self.assertEqual(manifest['generation_size'], [1344,768])
             self.assertEqual(manifest['export_size'], [1920,1080])
             generate_thumbnail(story, root, 'episode-b')
             self.assertNotEqual(first, model.call_args.kwargs['seed'])
+
+    def test_safety_retry_keeps_thumbnail_character_after_five_rejections(self):
+        import types
+        import image_cpu
+        from unittest.mock import Mock
+        rejected=types.SimpleNamespace(nsfw_content_detected=[True],images=[])
+        accepted=types.SimpleNamespace(nsfw_content_detected=[False],images=[Image.new('RGB',(256,256),'red')])
+        model=Mock(side_effect=[rejected]*5+[accepted])
+        torch=types.SimpleNamespace(set_num_threads=lambda _:None,
+            Generator=lambda **kwargs:types.SimpleNamespace(manual_seed=lambda seed:seed))
+        with tempfile.TemporaryDirectory() as temp,patch.object(image_cpu,'_pipeline',model),patch.dict(
+                'sys.modules',{'torch':torch,'diffusers':types.SimpleNamespace(
+                    DiffusionPipeline=object,DPMSolverMultistepScheduler=object)}):
+            image_cpu.generate('A worried adult face lifting a golden mask',Path(temp)/'thumb.png',
+                               style='dark-graphic',preserve_subject=True,width=256,height=256)
+        self.assertEqual(model.call_count,6)
+        for call in model.call_args_list:
+            self.assertIn('adult face',call.kwargs['prompt'])
+            self.assertNotIn('Unoccupied historical site',call.kwargs['prompt'])
 
     def test_diffusion_allows_letters_only_for_thumbnail_requests(self):
         import types

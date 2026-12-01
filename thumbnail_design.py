@@ -50,10 +50,11 @@ def complete_thumbnail_prompt(visual, text, identity):
     # Keep the episode-specific relationship instead of discarding later sentences.
     visual = visual.split('. Dark red and black graphic illustration')[0].strip(' ,. ')
     visual = ' '.join(visual.split()[:45])
-    return (f'{visual}. Close-up, large expressive subject and one oversized clue. '
-            'Deep crimson and black backdrop, bright ivory highlights, rim light, strong silhouette. '
-            'Upper quarter stays uncluttered. Complete finished scene; simple shapes, minimal clutter, '
-            'no writing, logos or mascot.')
+    return (f'{visual}. Tight face-and-hand composition, visible eyes and expression, '
+            'large expressive subject and one oversized clue. Deep crimson and black backdrop, '
+            'bright ivory highlights, bold outlines. Upper quarter stays uncluttered. '
+            'Complete finished scene, no writing, logos or mascot.')
+
 
 
 def render_thumbnail(source, text, target, category='Dark Psychology', *, text_side='left'):
@@ -121,13 +122,13 @@ def generate_thumbnail(story, root, identity):
     prompt = complete_thumbnail_prompt(story['thumbnail_prompt'],story['thumbnail_text'],identity)
     seed = int(hashlib.sha256((identity+prompt).encode()).hexdigest()[:8],16)
     source = root/'thumbnail-source.png'
-    generate(prompt,source,seed=seed,style='dark-graphic',width=1344,height=768)
+    generate(prompt,source,seed=seed,style='dark-graphic',width=1344,height=768,preserve_subject=True)
     text_side = 'left'
     target = render_thumbnail(source,story['thumbnail_text'],root/'thumbnail.jpg',text_side=text_side)
     with Image.open(target) as mobile:
         mobile.resize((320,180),Image.Resampling.LANCZOS).save(root/'thumbnail-mobile.jpg')
     (root/'thumbnail-design.json').write_text(json.dumps(dict(
-        version='red-mobile-focus-v8',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
+        version='red-character-focus-v9',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
         text_side=text_side,text_mode='composited-exact',
         generation_size=[1344,768],export_size=[1920,1080],crop='center to 16:9 (1344x756)',
         visual_review='Inspect subject, factual fit and mobile preview; CTR requires analytics'),indent=2))

@@ -45,7 +45,7 @@ def recovery_prompt(prompt):
 MODEL = 'segmind/SSD-1B'
 REVISION = '60987f37e94cd59c36b1cba832b9f97b57395a10'
 _pipeline = None
-def generate(prompt, path, *, allow_text=False, seed=None, style=None, width=None, height=None):
+def generate(prompt, path, *, allow_text=False, seed=None, style=None, width=None, height=None, preserve_subject=False):
     global _pipeline
     if style not in (None, 'storybook-3d', 'dark-graphic'):
         raise ValueError('Unsupported image style')
@@ -76,12 +76,13 @@ def generate(prompt, path, *, allow_text=False, seed=None, style=None, width=Non
     seed = int(os.getenv('IMAGE_SEED', '42')) if seed is None else seed
     image = None
     initial_prompt = safer_prompt(prompt)
-    rewritten = recovery_prompt(prompt)
+    rewritten = safer_prompt(prompt) if preserve_subject else recovery_prompt(prompt)
     for attempt in range(10):
         # Five seeds per composition; keep input sanitization and output checks.
         candidate = initial_prompt if attempt < 5 else rewritten
         if attempt == 5:
-            print('Five safety rejections; switching to an environmental reconstruction.', flush=True)
+            print('Five safety rejections; retrying the same safe subject with new seeds.' if preserve_subject
+                  else 'Five safety rejections; switching to an environmental reconstruction.', flush=True)
         negative = ('blurry, low detail, poor quality, '
             'extra arms, extra legs, deformed hands, duplicate person, watermark, logo, ')
         if style != 'dark-graphic':
