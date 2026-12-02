@@ -1,7 +1,10 @@
 name: Daily dark psychology documentary
 on:
+  push:
+    branches: [main]
+    paths: [.generation/full-generation-request.json]
   schedule:
-    - cron: '0 15 * * *' # 21:00 Asia/Dhaka (UTC+6)
+    - cron: '0 18 * * *' # 00:00 Asia/Dhaka (UTC+6)
   workflow_dispatch:
     inputs:
       publication_mode:
@@ -44,7 +47,7 @@ env:
   CPU_IMAGE_MODEL: segmind/SSD-1B
 jobs:
   prepare:
-    if: ${{ !inputs.cleanup_run && (github.event_name != 'schedule' || vars.AUTOMATION_ENABLED == 'true') }}
+    if: ${{ !inputs.cleanup_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
