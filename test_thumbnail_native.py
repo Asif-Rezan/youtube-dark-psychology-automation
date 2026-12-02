@@ -15,7 +15,7 @@ class ThumbnailTests(unittest.TestCase):
         self.assertIn('An anxious adult', prompt)
         self.assertIn('Deep crimson and black', prompt)
         self.assertNotIn('WHO CONTROLS YOU', prompt)
-        self.assertLess(len(prompt.split()), 75)
+        self.assertLess(len(prompt.split()), 100)
         self.assertIn('Upper quarter stays uncluttered', prompt)
         self.assertIn('large expressive subject', prompt)
         self.assertIn('bright ivory highlights', prompt)
@@ -50,21 +50,16 @@ class ThumbnailTests(unittest.TestCase):
             self.assertIn('face', visual.split(',')[0])
             self.assertIn(topic['thumbnail_anchor'], visual)
             prompt = complete_thumbnail_prompt(visual, 'WHO CONTROLS YOU?', topic['id'])
-            self.assertTrue(prompt.startswith(visual))
+            self.assertIn(visual, prompt)
             self.assertIn('visible eyes and expression', prompt)
 
-    def test_full_subject_is_below_headline_with_colour_matched_background(self):
+    def test_artwork_fills_the_frame_without_a_blurred_inset_card(self):
         from thumbnail_design import headline_safe_artwork
-        from PIL import ImageDraw
         original=Image.new('RGB',(1344,768),'#740b12')
-        ImageDraw.Draw(original).ellipse((520,0,820,330),fill='#fff1c9')
         output=headline_safe_artwork(original)
-        # The bright face starts at the top of the source but survives below the headline.
-        face=output.crop((0,280,1920,1080))
-        self.assertGreater(max(face.getchannel('G').getextrema()),200)
-        upper=output.crop((0,0,1920,245))
-        self.assertLess(upper.getchannel('G').getextrema()[1],200)
         self.assertEqual(output.size,(1920,1080))
+        self.assertEqual(output.getpixel((10,600)),output.getpixel((960,600)))
+        self.assertIn('New mysterious illustrated character',complete_thumbnail_prompt('A hand cuts a pulling string','WHO CONTROLS YOU?','test'))
 
     def test_export_has_exact_type_mobile_preview_and_episode_seed(self):
         story = dict(title='Dark Psychology: Spot Manipulation',thumbnail_prompt='An anxious adult notices strings pulling one wrist',
@@ -92,7 +87,7 @@ class ThumbnailTests(unittest.TestCase):
             self.assertNotIn('character_pose', manifest)
             self.assertNotIn('character_sha256', manifest)
             self.assertEqual(manifest['artwork_mode'], 'single-generated-scene')
-            self.assertEqual(manifest['version'], 'red-character-headroom-v10')
+            self.assertEqual(manifest['version'], 'mysterious-topic-poster-v11')
             self.assertEqual(manifest['generation_size'], [1344,768])
             self.assertEqual(manifest['export_size'], [1920,1080])
             generate_thumbnail(story, root, 'episode-b')

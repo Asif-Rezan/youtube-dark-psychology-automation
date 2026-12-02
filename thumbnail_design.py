@@ -50,22 +50,18 @@ def complete_thumbnail_prompt(visual, text, identity):
     # Keep the episode-specific relationship instead of discarding later sentences.
     visual = visual.split('. Dark red and black graphic illustration')[0].strip(' ,. ')
     visual = ' '.join(visual.split()[:45])
-    return (f'{visual}. Entire head, face, hands and clue below the upper quarter. '
-            'Upper quarter stays uncluttered, same continuous background. '
-            'Close-up, visible eyes and expression, large expressive subject, one oversized clue. '
-            'Deep crimson and black, bright ivory highlights. Complete finished scene, no writing or logos.')
+    return ('Dark psychology vector poster, bold black ink outlines, Deep crimson and black, '
+            'bright ivory highlights. New mysterious illustrated character acts out this topic: '
+            f'{visual}. one oversized clue, visible eyes and expression, large expressive subject. '
+            'Upper quarter stays uncluttered; face, hands and clue below it. '
+            'Complete finished scene, edge-to-edge flat illustration, no writing or logos.')
+
 
 
 def headline_safe_artwork(source):
-    """Keep the full subject below the headline over a matching feathered backdrop."""
-    canvas = ImageOps.fit(source.convert('RGB'), (1920,1080), method=Image.Resampling.LANCZOS)
-    background = canvas.filter(ImageFilter.GaussianBlur(85)).point(lambda value: round(value*.55))
-    subject = ImageOps.contain(source.convert('RGB'), (1920,800), method=Image.Resampling.LANCZOS)
-    mask = Image.new('L', subject.size)
-    ImageDraw.Draw(mask).rectangle((18,18,subject.width-19,subject.height-19),fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(12))
-    background.paste(subject, ((1920-subject.width)//2,280), mask)
-    return background
+    """Fill the frame; generation reserves headroom without shrinking artwork into a card."""
+    return ImageOps.fit(source.convert('RGB'), (1920,1080), method=Image.Resampling.LANCZOS)
+
 
 
 
@@ -133,7 +129,8 @@ def generate_thumbnail(story, root, identity):
     from image_cpu import generate
     root = Path(root)
     root.mkdir(parents=True,exist_ok=True)
-    prompt = complete_thumbnail_prompt(story['thumbnail_prompt'],story['thumbnail_text'],identity)
+    visual = story.get('thumbnail_visual_story') or story['thumbnail_prompt']
+    prompt = complete_thumbnail_prompt(visual,story['thumbnail_text'],identity)
     seed = int(hashlib.sha256((identity+prompt).encode()).hexdigest()[:8],16)
     source = root/'thumbnail-source.png'
     generate(prompt,source,seed=seed,style='dark-graphic',width=1344,height=768,preserve_subject=True)
@@ -142,8 +139,8 @@ def generate_thumbnail(story, root, identity):
     with Image.open(target) as mobile:
         mobile.resize((320,180),Image.Resampling.LANCZOS).save(root/'thumbnail-mobile.jpg')
     (root/'thumbnail-design.json').write_text(json.dumps(dict(
-        version='red-character-headroom-v10',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
+        version='mysterious-topic-poster-v11',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
         text_side=text_side,text_mode='composited-exact',
-        generation_size=[1344,768],export_size=[1920,1080],crop='full scene contained below headline with matching blurred background',
+        generation_size=[1344,768],export_size=[1920,1080],crop='edge-to-edge 16:9; generated subject below headline',
         visual_review='Inspect subject, factual fit and mobile preview; CTR requires analytics'),indent=2))
     return target

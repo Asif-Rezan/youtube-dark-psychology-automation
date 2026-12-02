@@ -127,7 +127,7 @@ def choose_package(story, topic, payload):
     description += '\n\nAI-generated narration and 3D storybook visuals illustrate original educational commentary.'
     if len(description) > 4500:
         raise ValueError('Video description exceeds upload budget')
-    story.update(best, description=description, tags=tags, search_phrase=keyword,
+    story.update(best, thumbnail_visual_story=topic['thumbnail_visual_story'], thumbnail_anchor=topic['thumbnail_anchor'], description=description, tags=tags, search_phrase=keyword,
                  packaging_alternatives=[item[1] for item in valid[1:]])
     return story
 
@@ -184,7 +184,7 @@ Do not mention or depict these elements in thumbnail artwork: {json.dumps(topic.
 Omit forbidden words entirely, including negative phrases such as "no pyramid"; the renderer handles exclusions.
 Thumbnail prompt: 25-220 characters, include the exact visual-anchor phrase, and add
 a specific dark red/black illustrated scene that builds on the visual story AND the episode outline.
-Show an expressive character making a meaningful choice or reacting to the central conflict.
+Show a new mysterious illustrated character making a meaningful choice or reacting to the central conflict. The concrete object and action must visibly explain this episode topic; no unrelated portrait or decorative paper. Match the red-black-ivory flat graphic channel style, never a realistic painted face.
 Use bold black outlines, dramatic red/black texture and simple symbolic shapes; illustration, not evidence. Make the social tension,
 entrance, path or object relationship the source of curiosity even with no words visible.
 Give the three options DIFFERENT camera angles, focal relationships and compositions:
