@@ -454,8 +454,10 @@ def finish(root=ROOT):
     if not (root/'music.audio').exists():
         generate(root/'music.audio')
     audio_report = mix_audio(root/'narration.wav', root/'music.audio', root/'mixed.wav', plan['duration_seconds'])
+    from video_branding import branded_captions,video_filter
+    branded_captions(root/'captions.srt',root/'captions-brand.ass')
     w.shell('ffmpeg', '-y', '-i', str(root/'joined.mp4'), '-i', str(root/'mixed.wav'),
-        '-vf', f"subtitles={root/'captions.srt'}:force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,MarginV=35'",
+        '-vf', video_filter(root/'captions-brand.ass'),
         '-map', '0:v', '-map', '1:a', '-t', str(plan['duration_seconds']), '-ar', '48000',
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-c:a', 'aac', '-movflags', '+faststart', str(root/'video.mp4'))
     metadata = w.check_video(root/'video.mp4')
@@ -468,6 +470,7 @@ def finish(root=ROOT):
         'width': 1920, 'height': 1080, 'images': len(clips), 'image_interval_seconds': INTERVAL,
         'style': 'historical-documentary', 'privacy': 'private', 'voice': 'Kokoro am_michael, gently lowered pitch',
         'music': 'Original Magenta MusicRNN historical exploration score', 'image_model': os.getenv('CPU_IMAGE_MODEL', 'segmind/SSD-1B'),
+        'video_grade': 'restrained-crimson-ivory-v1', 'subtitle_style': 'Oswald bold white and yellow with dark outline',
         'audio_validation': audio_report, 'timeline_verified': True, 'storyboard_verified': plan.get('storyboard_verified', False),
         'alignment': plan.get('alignment'), 'scene_composition_version': plan.get('scene_composition_version'),
         'semantic_checked_images': sum(r.get('required', False) for r in scene_reports),

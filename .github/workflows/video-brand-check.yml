@@ -1,0 +1,37 @@
+name: Verify crimson grade and branded subtitles
+on:
+  push:
+    paths:
+      - video_branding.py
+      - test_video_branding.py
+      - .github/workflows/video-brand-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m unittest test_video_branding
+      - name: Render real libass frame with bundled Oswald font
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          from video_branding import branded_captions,video_filter
+          root=Path('output/brand-check');root.mkdir(parents=True,exist_ok=True)
+          source=root/'captions.srt'
+          source.write_text('1\n00:00:00,000 --> 00:00:02,000\nSmall actions build real trust.\n')
+          captions=root/'captions.ass';branded_captions(source,captions)
+          subprocess.run(['ffmpeg','-y','-f','lavfi','-i','testsrc2=size=1920x1080:rate=24:duration=2','-vf',video_filter(captions),'-frames:v','1',str(root/'preview.png')],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crimson-subtitle-preview
+          path: output/brand-check
