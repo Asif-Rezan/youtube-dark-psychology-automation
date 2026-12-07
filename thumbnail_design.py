@@ -50,11 +50,15 @@ def complete_thumbnail_prompt(visual, text, identity):
     # Keep the episode-specific relationship instead of discarding later sentences.
     visual = visual.split('. Dark red and black graphic illustration')[0].strip(' ,. ')
     visual = ' '.join(visual.split()[:45])
-    return ('Dark psychology vector poster, bold black ink outlines, Deep crimson and black, '
-            'bright ivory highlights. New mysterious illustrated character acts out this topic: '
-            f'{visual}. one oversized clue, visible eyes and expression, large expressive subject. '
-            'Upper quarter stays uncluttered; face, hands and clue below it. '
-            'Complete finished scene, edge-to-edge flat illustration, no writing or logos.')
+    # Put the actual visual relationship first: the diffusion text encoder has
+    # a short context and must not lose the action behind generic style words.
+    return (f'{visual}. '
+            'A large expressive subject fills lower two-thirds, visible eyes and expression; '
+            'one oversized clue in direct interaction with hands. '
+            'Deep crimson and black, bright ivory highlights, bold ink illustration. '
+            'Upper quarter stays uncluttered. Strong silhouette, simple background, no writing or logos. '
+            'Complete finished scene. New mysterious illustrated character, never a fixed mascot.')
+
 
 
 
@@ -139,8 +143,8 @@ def generate_thumbnail(story, root, identity):
     with Image.open(target) as mobile:
         mobile.resize((320,180),Image.Resampling.LANCZOS).save(root/'thumbnail-mobile.jpg')
     (root/'thumbnail-design.json').write_text(json.dumps(dict(
-        version='mysterious-topic-poster-v11',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
+        version='mysterious-topic-poster-v12',artwork_mode='single-generated-scene',seed=seed,prompt=prompt,text=story['thumbnail_text'],
         text_side=text_side,text_mode='composited-exact',
         generation_size=[1344,768],export_size=[1920,1080],crop='edge-to-edge 16:9; generated subject below headline',
-        visual_review='Inspect subject, factual fit and mobile preview; CTR requires analytics'),indent=2))
+        visual_review='Topic action first; large subject and one clue. Inspect mobile preview; CTR requires analytics',palette_policy='unchanged crimson black ivory; unchanged yellow white headline',text_policy='unchanged original text, typography and position'),indent=2))
     return target

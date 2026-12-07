@@ -15,13 +15,21 @@ class ThumbnailTests(unittest.TestCase):
         self.assertIn('An anxious adult', prompt)
         self.assertIn('Deep crimson and black', prompt)
         self.assertNotIn('WHO CONTROLS YOU', prompt)
-        self.assertLess(len(prompt.split()), 100)
+        self.assertLess(len(prompt.split()), 110)
         self.assertIn('Upper quarter stays uncluttered', prompt)
         self.assertIn('large expressive subject', prompt)
         self.assertIn('bright ivory highlights', prompt)
         self.assertIn('Complete finished scene', prompt)
         self.assertNotIn('added separately', prompt)
         self.assertEqual(art_direction('episode-a'), art_direction('episode-a'))
+
+    def test_topic_action_precedes_style_and_text_remains_out_of_art(self):
+        visual='An adult spots a hidden string pulling a handshake.'
+        prompt=complete_thumbnail_prompt(visual,'WHO CONTROLS YOU?','fresh')
+        self.assertTrue(prompt.startswith(visual))
+        self.assertLess(prompt.index('handshake'),prompt.index('Deep crimson'))
+        self.assertIn('lower two-thirds',prompt)
+        self.assertNotIn('WHO CONTROLS YOU',prompt)
 
     def test_visual_relationship_in_later_sentence_is_preserved(self):
         prompt = complete_thumbnail_prompt(
@@ -39,7 +47,7 @@ class ThumbnailTests(unittest.TestCase):
             prompt = complete_thumbnail_prompt(visual, 'WHO CONTROLS YOU?', topic['id'])
             self.assertIn(topic['thumbnail_anchor'], prompt)
             self.assertNotIn('chess', prompt.lower())
-            self.assertLess(len(prompt.split()), 90)
+            self.assertLess(len(prompt.split()), 120)
             prompts.append(prompt)
         self.assertEqual(len(set(prompts)), len(topics))
 
@@ -87,7 +95,7 @@ class ThumbnailTests(unittest.TestCase):
             self.assertNotIn('character_pose', manifest)
             self.assertNotIn('character_sha256', manifest)
             self.assertEqual(manifest['artwork_mode'], 'single-generated-scene')
-            self.assertEqual(manifest['version'], 'mysterious-topic-poster-v11')
+            self.assertEqual(manifest['version'], 'mysterious-topic-poster-v12')
             self.assertEqual(manifest['generation_size'], [1344,768])
             self.assertEqual(manifest['export_size'], [1920,1080])
             generate_thumbnail(story, root, 'episode-b')

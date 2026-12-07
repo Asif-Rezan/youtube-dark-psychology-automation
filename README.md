@@ -352,3 +352,5 @@ leaking into thumbnail generation. Character consistency is prompt-guided, not a
 face-lock guarantee. Existing renders require regeneration to adopt these changes.
 
 Generation recovery 2026-12-07: MusicRNN rejects sparse or malformed note sequences and retries at three bounded temperatures before stopping. Timing and pitch bounds are checked, and the Python subprocess has a five-minute timeout. Run node --test test_music_retry.cjs alongside Python component tests.
+
+Thumbnail artwork v12: retain the reference crimson/black/ivory artwork palette and the exact existing yellow/white headline renderer. Put each episode visual relationship before style instructions in the diffusion prompt. Use one large expressive subject and one interacting clue below the uncluttered headline area, with a strong silhouette and simple background; avoid toy mascots and competing decorative objects. Subject identity remains episode-specific. This changes illustration generation only; CTR improvement must be measured rather than assumed.
