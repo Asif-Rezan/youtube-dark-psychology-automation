@@ -350,3 +350,5 @@ Contemporary clothing and buildings are allowed when appropriate to narration.
 CPU scene quality exclusions discourage waxy faces and crushed shadows without
 leaking into thumbnail generation. Character consistency is prompt-guided, not a
 face-lock guarantee. Existing renders require regeneration to adopt these changes.
+
+Generation recovery 2026-12-07: MusicRNN rejects sparse or malformed note sequences and retries at three bounded temperatures before stopping. Timing and pitch bounds are checked, and the Python subprocess has a five-minute timeout. Run node --test test_music_retry.cjs alongside Python component tests.

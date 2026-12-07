@@ -92,7 +92,7 @@ def render_sequence(sequence, path):
 
 def generate(path):
     notes_path = path.with_suffix('.notes.json')
-    subprocess.run(['node', str(Path(__file__).with_name('music_rnn.cjs')), str(notes_path)], check=True)
+    subprocess.run(['node', str(Path(__file__).with_name('music_rnn.cjs')), str(notes_path)], check=True, timeout=300)
     sequence = json.loads(notes_path.read_text())
     seconds = render_sequence(sequence, path)
     print(json.dumps({'check': 'Generated music audio', 'passed': True, 'duration_seconds': round(seconds, 2)}), flush=True)
