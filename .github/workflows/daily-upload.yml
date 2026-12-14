@@ -143,7 +143,7 @@ jobs:
           python system_dependencies.py ffmpeg
           pip install -r requirements.txt
           pip install 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements-cpu.txt
+          pip install --retries 3 --timeout 60 -r requirements-image.txt
       - name: Restore private visual plan
         id: restore_images
         env:
