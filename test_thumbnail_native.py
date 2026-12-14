@@ -15,7 +15,7 @@ class ThumbnailTests(unittest.TestCase):
         self.assertIn('An anxious adult', prompt)
         self.assertIn('Deep crimson and black', prompt)
         self.assertNotIn('WHO CONTROLS YOU', prompt)
-        self.assertLess(len(prompt.split()), 110)
+        self.assertLess(len(prompt.split()), 120)
         self.assertIn('Upper quarter stays uncluttered', prompt)
         self.assertIn('large expressive subject', prompt)
         self.assertIn('bright ivory highlights', prompt)
@@ -61,6 +61,14 @@ class ThumbnailTests(unittest.TestCase):
             self.assertIn(visual, prompt)
             self.assertIn('visible eyes and expression', prompt)
 
+    def test_mobile_composition_keeps_topic_clue_large_and_background_simple(self):
+        prompt=complete_thumbnail_prompt('An adult spots a hidden string pulling a handshake.', 'WHO CONTROLS YOU?', 'new')
+        self.assertIn('face occupies one-third',prompt)
+        self.assertIn('One oversized clue beside the face',prompt)
+        self.assertIn('near-black empty background',prompt)
+        self.assertTrue(prompt.startswith('An adult spots a hidden string pulling a handshake.'))
+        self.assertNotIn('WHO CONTROLS YOU?',prompt)
+
     def test_artwork_fills_the_frame_without_a_blurred_inset_card(self):
         from thumbnail_design import headline_safe_artwork
         original=Image.new('RGB',(1344,768),'#740b12')
@@ -95,7 +103,7 @@ class ThumbnailTests(unittest.TestCase):
             self.assertNotIn('character_pose', manifest)
             self.assertNotIn('character_sha256', manifest)
             self.assertEqual(manifest['artwork_mode'], 'single-generated-scene')
-            self.assertEqual(manifest['version'], 'mysterious-topic-poster-v12')
+            self.assertEqual(manifest['version'], 'mysterious-topic-poster-v13')
             self.assertEqual(manifest['generation_size'], [1344,768])
             self.assertEqual(manifest['export_size'], [1920,1080])
             generate_thumbnail(story, root, 'episode-b')
