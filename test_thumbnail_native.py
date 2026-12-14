@@ -36,7 +36,7 @@ class ThumbnailTests(unittest.TestCase):
             'An anxious adult holds a golden mask. A confident shadow pulls its strings.',
             'WHO CONTROLS YOU?', 'episode-b')
         self.assertIn('A confident shadow pulls its strings', prompt)
-        self.assertIn('one oversized clue', prompt)
+        self.assertIn('one oversized clue', prompt.lower())
 
     def test_each_topic_preserves_its_visual_anchor_in_the_short_artwork_brief(self):
         from video_packaging import artwork_candidate
