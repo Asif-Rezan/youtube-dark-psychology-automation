@@ -356,3 +356,7 @@ Generation recovery 2026-12-07: MusicRNN rejects sparse or malformed note sequen
 Thumbnail artwork v12: retain the reference crimson/black/ivory artwork palette and the exact existing yellow/white headline renderer. Put each episode visual relationship before style instructions in the diffusion prompt. Use one large expressive subject and one interacting clue below the uncluttered headline area, with a strong silhouette and simple background; avoid toy mascots and competing decorative objects. Subject identity remains episode-specific. This changes illustration generation only; CTR improvement must be measured rather than assumed.
 
 Video branding: final assembly applies a restrained crimson shadow/ivory highlight grade before subtitles, preserving luminance. Burned-in captions use the bundled Oswald bold family, white text with yellow first/last words, dark outline and safe bottom margins. Spoken wording and cue timing remain unchanged; the original SRT is still used for YouTube CC. The video-brand-check workflow verifies real FFmpeg/libass rendering on Ubuntu. Thumbnail text and palette are unchanged.
+
+### Image model download recovery
+
+CPU image workers retry transient Hugging Face metadata/download failures, including wrapped HTTP 429, with four total attempts and bounded 30/60/120-second backoff plus runner jitter. Numeric Retry-After is honored up to five minutes. Authentication, missing-model and memory errors fail immediately. Existing model pinning, safetensors, safety checker, image style and saved media remain in use.

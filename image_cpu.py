@@ -45,6 +45,30 @@ def recovery_prompt(prompt):
 MODEL = 'segmind/SSD-1B'
 REVISION = '60987f37e94cd59c36b1cba832b9f97b57395a10'
 _pipeline = None
+
+def model_load_retry(load):
+    """Retry only transient Hub/network failures, including wrapped metadata errors."""
+    for attempt in range(4):
+        try:return load()
+        except Exception as error:
+            current=error;seen=set();transient=False;status=None;retry_after=0
+            while current is not None and id(current) not in seen:
+                seen.add(id(current));response=getattr(current,'response',None)
+                code=getattr(response,'status_code',None)
+                if code in (408,429,500,502,503,504):
+                    transient=True;status=code
+                    try:retry_after=float(response.headers.get('Retry-After',0))
+                    except (AttributeError,TypeError,ValueError):pass
+                if isinstance(current,(TimeoutError,ConnectionError)) or type(current).__name__ in (
+                    'ReadTimeout','ConnectTimeout','ConnectionError','ConnectError','ReadError','RemoteProtocolError'):
+                    transient=True
+                current=current.__cause__ or current.__context__
+            if not transient:raise
+            if attempt==3:raise RuntimeError('Public image-model download failed after four transient retries; saved media checkpoints are preserved') from error
+            delay=min(300,max(30*2**attempt,retry_after))+(os.getpid()%13)
+            print({'stage':'image_model_download_retry','attempt':attempt+1,'status':status,'delay_seconds':delay},flush=True)
+            time.sleep(delay)
+
 def generate(prompt, path, *, allow_text=False, seed=None, style=None, width=None, height=None, preserve_subject=False):
     global _pipeline
     if style not in (None, 'storybook-3d', 'dark-graphic'):
@@ -57,8 +81,8 @@ def generate(prompt, path, *, allow_text=False, seed=None, style=None, width=Non
     if _pipeline is None:
         print('Loading public image-model weights on CPU', flush=True)
         # Pinned public SSD-1B safetensors on CPU. Keep the model's safety checker.
-        _pipeline = DiffusionPipeline.from_pretrained(model, revision=revision,
-            torch_dtype=torch.float32, use_safetensors=True, trust_remote_code=False)
+        _pipeline = model_load_retry(lambda: DiffusionPipeline.from_pretrained(model, revision=revision,
+            torch_dtype=torch.float32, use_safetensors=True, trust_remote_code=False))
         _pipeline.scheduler = DPMSolverMultistepScheduler.from_config(
             _pipeline.scheduler.config, algorithm_type='dpmsolver++', use_karras_sigmas=True)
         _pipeline.to('cpu')
