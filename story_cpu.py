@@ -105,7 +105,7 @@ def request_story(endpoint, payload):
             result = model.create_chat_completion(messages=messages,
                 response_format={'type': 'json_object', 'schema': schema},
                 max_tokens=limit, temperature=max(.2, float(payload.get('temperature', .7)) - .15 * attempt),
-                top_p=.8, top_k=20, repeat_penalty=1.05, seed=1700 + attempt)
+                top_p=.8, top_k=20, repeat_penalty=1.05, seed=int(payload.get('seed',int(hashlib.sha256(json.dumps(payload['messages'],sort_keys=True).encode()).hexdigest()[:8],16)%(2**31-3))) + attempt)
         except Exception:
             # Runtime/configuration errors are not content errors; don't spin on them.
             raise StoryGenerationError('Qwen CPU generation failed; inspect runner memory and runtime compatibility') from None

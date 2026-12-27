@@ -223,7 +223,7 @@ no unrelated trend tags, hashtags, or keyword stuffing. Return only the requeste
     for attempt in range(3):
         if attempt:
             pause(60)  # Respect the free provider's request/token budget.
-        result = ask(prompt + feedback, 2600, schema)
+        result = ask(prompt + feedback + f'\nMetadata repair pass {attempt+1}. Use a distinct accurate factual description, no sensational adjectives.', 2600, schema)
         try:
             return choose_package(story, topic, result)
         except ValueError as error:

@@ -41,6 +41,19 @@ class QwenTests(unittest.TestCase):
         self.assertNotIn('reasoning_effort', sent)
         self.assertIn('JSON Schema', sent['messages'][-1]['content'])
 
+    def test_repair_prompts_have_distinct_reproducible_seeds_and_explicit_seed_is_honored(self):
+        model=self.model(create_chat_completion=Mock(return_value=self.result()))
+        with patch.object(s,'load_model',return_value=model):
+            first=self.payload();s.request_story('chat/completions',first)
+            a=model.create_chat_completion.call_args.kwargs['seed']
+            s.request_story('chat/completions',first)
+            self.assertEqual(a,model.create_chat_completion.call_args.kwargs['seed'])
+            first['messages'][0]['content']+=' Repair pass 2: avoid rejected clickbait.'
+            s.request_story('chat/completions',first)
+            self.assertNotEqual(a,model.create_chat_completion.call_args.kwargs['seed'])
+            first['seed']=42;s.request_story('chat/completions',first)
+            self.assertEqual(model.create_chat_completion.call_args.kwargs['seed'],42)
+
     def test_invalid_type_extra_fields_and_truncation_never_accepted(self):
         for content, finish in [('{"ready":"yes"}', 'stop'),
                                 ('{"ready":true,"extra":1}', 'stop'),

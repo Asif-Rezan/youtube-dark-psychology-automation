@@ -26,7 +26,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
-          pip install -r requirements.txt -r requirements-story.txt
+          pip install -r requirements.txt && python runtime_install.py requirements-story.txt
       - name: Cache the pinned public Qwen weights
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:

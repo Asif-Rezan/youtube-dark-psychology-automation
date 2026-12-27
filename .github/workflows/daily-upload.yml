@@ -85,7 +85,7 @@ jobs:
       - name: Install free narration and timing dependencies
         run: |
           python system_dependencies.py ffmpeg fonts-dejavu-core espeak-ng
-          pip install -r requirements.txt -r requirements-story.txt
+          pip install -r requirements.txt && python runtime_install.py requirements-story.txt
           pip install 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements-cpu.txt
       - name: Validate global timing and rendering helpers

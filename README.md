@@ -360,3 +360,8 @@ Video branding: final assembly applies a restrained crimson shadow/ivory highlig
 ### Image model download recovery
 
 CPU image workers retry transient Hugging Face metadata/download failures, including wrapped HTTP 429, with four total attempts and bounded 30/60/120-second backoff plus runner jitter. Numeric Retry-After is honored up to five minutes. Authentication, missing-model and memory errors fail immediately. Existing model pinning, safetensors, safety checker, image style and saved media remain in use.
+
+### Bounded generation recovery
+
+Metadata repair prompts have distinct deterministic seeds and explicit pass feedback. Factual-copy and misleading-description checks still apply before rendering.
+CPU text-runtime installation prefers the pinned official wheel and falls back to the same pinned release from the official PyPI source distribution when the wheel host fails. Both installation paths have time limits; permanent failures remain visible.
