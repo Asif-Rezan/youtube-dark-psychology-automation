@@ -244,3 +244,25 @@ class VisualPromptTests(unittest.TestCase):
             self.assertLessEqual(len(topic['thumbnail_visual_story']), 220)
         for invented in ['hidden chamber', 'statue', 'treasure', 'wizard']:
             self.assertNotIn(invented, visual)
+
+class RuntimePackagingRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        fixture=PackagingTests();fixture.setUp()
+        self.story=fixture.story;self.topic=fixture.topic;self.payload=fixture.payload
+
+    def test_runtime_schema_failure_retries_packaging_without_regenerating_story(self):
+        from unittest.mock import Mock
+        from story_cpu import ScriptValidationError
+        before=copy.deepcopy(self.story)
+        ask=Mock(side_effect=[ScriptValidationError('maxLength field description_intro actual_length 401'),copy.deepcopy(self.payload)])
+        result=request_package(self.story,self.topic,ask,pause=lambda _:None)
+        self.assertEqual(ask.call_count,2)
+        self.assertIn('actual_length 401',ask.call_args.args[0])
+        self.assertEqual(self.story['scenes'],before['scenes'])
+
+    def test_packaging_does_not_retry_runtime_or_configuration_failures(self):
+        from unittest.mock import Mock
+        from story_cpu import StoryGenerationError
+        ask=Mock(side_effect=StoryGenerationError('CPU runtime unavailable'))
+        with self.assertRaises(StoryGenerationError):request_package(self.story,self.topic,ask,pause=lambda _:None)
+        ask.assert_called_once()

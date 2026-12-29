@@ -365,3 +365,5 @@ CPU image workers retry transient Hugging Face metadata/download failures, inclu
 
 Metadata repair prompts have distinct deterministic seeds and explicit pass feedback. Factual-copy and misleading-description checks still apply before rendering.
 CPU text-runtime installation prefers the pinned official wheel and falls back to the same pinned release from the official PyPI source distribution when the wheel host fails. Both installation paths have time limits; permanent failures remain visible.
+
+Schema validation recovery reports the failing field, constraint and measured length without logging draft text. Each local retry receives corrective feedback and a distinct seed. Packaging retries exhausted content-validation errors while preserving the completed script; CPU/configuration failures remain fatal. Invalid metadata is never published.

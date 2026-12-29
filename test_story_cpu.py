@@ -54,6 +54,14 @@ class QwenTests(unittest.TestCase):
             first['seed']=42;s.request_story('chat/completions',first)
             self.assertEqual(model.create_chat_completion.call_args.kwargs['seed'],42)
 
+    def test_schema_retry_reports_field_and_measured_length_to_model(self):
+        payload=self.payload()
+        payload['response_format']['json_schema']['schema']['properties']['ready']={'type':'string','maxLength':4}
+        model=self.model(create_chat_completion=Mock(side_effect=[self.result('{"ready":"too long"}'),self.result('{"ready":"yes"}')]))
+        with patch.object(s,'load_model',return_value=model):s.request_story('chat/completions',payload)
+        feedback=model.create_chat_completion.call_args.kwargs['messages'][-1]['content']
+        self.assertIn('maxLength',feedback);self.assertIn('actual_length',feedback);self.assertIn('ready',feedback)
+
     def test_invalid_type_extra_fields_and_truncation_never_accepted(self):
         for content, finish in [('{"ready":"yes"}', 'stop'),
                                 ('{"ready":true,"extra":1}', 'stop'),

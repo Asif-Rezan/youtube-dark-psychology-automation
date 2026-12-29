@@ -59,6 +59,11 @@ def load_model():
     return _model
 
 
+class ScriptValidationError(StoryGenerationError):
+    """Bounded content validation failure; infrastructure errors stay fatal."""
+    pass
+
+
 def request_story(endpoint, payload):
     if endpoint != 'chat/completions':
         raise StoryGenerationError('Qwen supports script JSON generation only')
@@ -99,10 +104,15 @@ def request_story(endpoint, payload):
         print(json.dumps({'check': 'Qwen history context budget',
             'available_entries': len(optional), 'retained_entries': retained,
             'omitted_entries': len(optional)-retained}), flush=True)
+    feedback=''
     for attempt in range(3):
+        attempt_messages=copy.deepcopy(messages)
+        if feedback:attempt_messages.append({'role':'user','content':feedback})
+        used=sum(len(model.tokenize(m['content'].encode(),add_bos=False))+16 for m in attempt_messages)+32
+        if used+limit>CONTEXT_TOKENS:raise StoryGenerationError('Qwen context budget exceeded during validation repair')
         started = time.monotonic()
         try:
-            result = model.create_chat_completion(messages=messages,
+            result = model.create_chat_completion(messages=attempt_messages,
                 response_format={'type': 'json_object', 'schema': schema},
                 max_tokens=limit, temperature=max(.2, float(payload.get('temperature', .7)) - .15 * attempt),
                 top_p=.8, top_k=20, repeat_penalty=1.05, seed=int(payload.get('seed',int(hashlib.sha256(json.dumps(payload['messages'],sort_keys=True).encode()).hexdigest()[:8],16)%(2**31-3))) + attempt)
@@ -114,10 +124,16 @@ def request_story(endpoint, payload):
             if choice.get('finish_reason') != 'stop':
                 raise ValueError('Incomplete output')
             validator.validate(json.loads(choice['message']['content']))
-        except (ValueError, TypeError, KeyError, IndexError, ValidationError):
-            print(json.dumps({'check': 'Qwen JSON validation retry', 'attempt': attempt + 1}), flush=True)
+        except (ValueError, TypeError, KeyError, IndexError, ValidationError) as error:
+            issue={'constraint':'invalid_json_or_incomplete_output','field':'$'}
+            if isinstance(error,ValidationError):
+                issue.update(constraint=error.validator,field='.'.join(map(str,error.absolute_path)))
+                if isinstance(error.validator_value,(int,str)):issue['required']=error.validator_value
+                if isinstance(error.instance,(str,list,dict)):issue['actual_length']=len(error.instance)
+            print(json.dumps({'check':'Qwen JSON validation retry','attempt':attempt+1,**issue}),flush=True)
+            feedback='Rewrite the requested JSON, correcting these measured schema failures: '+json.dumps(issue)+'. Keep prose concise, use complete sentences and satisfy all original factual constraints. Do not add commentary.'
             if attempt == 2:
-                raise StoryGenerationError('Qwen returned incomplete or invalid script JSON after three attempts') from None
+                raise ScriptValidationError('Qwen script JSON failed bounded validation after three attempts: '+json.dumps(issue)) from None
             continue
         print(json.dumps({'check': 'Qwen script JSON', 'passed': True,
             'seconds': round(time.monotonic() - started, 1),

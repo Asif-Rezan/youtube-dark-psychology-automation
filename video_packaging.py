@@ -219,14 +219,16 @@ Tags: 6-9 concise specific search variants: the exact topic, the relevant author
 one supported manipulation or social-pattern term, and a relevant boundary or self-mastery
 search phrase. Include sensible spelling variants only if useful;
 no unrelated trend tags, hashtags, or keyword stuffing. Return only the requested JSON.'''
+    from story_cpu import ScriptValidationError
     feedback = ''
     for attempt in range(3):
         if attempt:
             pause(60)  # Respect the free provider's request/token budget.
-        result = ask(prompt + feedback + f'\nMetadata repair pass {attempt+1}. Use a distinct accurate factual description, no sensational adjectives.', 2600, schema)
+        result=None
         try:
+            result = ask(prompt + feedback + f'\nMetadata repair pass {attempt+1}. Use a distinct accurate factual description, no sensational adjectives.', 2600, schema)
             return choose_package(story, topic, result)
-        except ValueError as error:
+        except (ValueError,ScriptValidationError) as error:
             print(json.dumps({'check': 'Documentary packaging', 'attempt': attempt+1,
                               'passed': False, 'reason': str(error)}), flush=True)
             if attempt == 2:
